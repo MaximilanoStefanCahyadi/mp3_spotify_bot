@@ -22,7 +22,10 @@ WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET")  # optional
 # get rate-limited quickly, especially from shared hosting IPs.
 SPOTIFY_CLIENT_ID = os.environ.get("SPOTIFY_CLIENT_ID")
 SPOTIFY_CLIENT_SECRET = os.environ.get("SPOTIFY_CLIENT_SECRET")
-YT_COOKIE_FILE = os.environ.get("YT_COOKIE_FILE")  # optional Netscape cookies.txt for yt-dlp
+YT_COOKIE_FILE = os.environ.get("YT_COOKIE_FILE")  # optional Netscape cookies.txt (yt-dlp download step only)
+PROXY = os.environ.get("PROXY")  # optional, e.g. http://user:pass@host:port, passed to spotdl --proxy
+# Providers tried in order. Other spotdl providers: soundcloud, bandcamp, piped, slider-kz.
+AUDIO_PROVIDERS = os.environ.get("AUDIO_PROVIDERS", "youtube-music youtube").split()
 
 BITRATE = os.environ.get("BITRATE", "192k")
 TIMEOUT_S = int(os.environ.get("DOWNLOAD_TIMEOUT", "180"))
@@ -49,6 +52,9 @@ async def run_spotdl(url: str, out_dir: str) -> tuple[int, str]:
         cmd += ["--client-id", SPOTIFY_CLIENT_ID, "--client-secret", SPOTIFY_CLIENT_SECRET]
     if YT_COOKIE_FILE:
         cmd += ["--cookie-file", YT_COOKIE_FILE]
+    if PROXY:
+        cmd += ["--proxy", PROXY]
+    cmd += ["--audio", *AUDIO_PROVIDERS]
 
     proc = await asyncio.create_subprocess_exec(
         *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
@@ -64,6 +70,9 @@ async def run_spotdl(url: str, out_dir: str) -> tuple[int, str]:
 
 def explain_failure(output: str) -> str:
     low = output.lower()
+    if "blocked by youtube music" in low or "no usable results" in low or "lookuperror" in low:
+        return ("No audio source found. The server's IP is probably being blocked by YouTube Music. "
+                "This is a hosting-IP problem, not a bad link.")
     if "sign in to confirm" in low or "not a bot" in low:
         return "YouTube is blocking this server's IP (bot check). Try again later or configure cookies."
     if "429" in low or "rate limit" in low:
