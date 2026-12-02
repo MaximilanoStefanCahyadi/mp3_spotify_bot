@@ -1,0 +1,2 @@
+spotdl
+python-telegram-bot[webhooks]
