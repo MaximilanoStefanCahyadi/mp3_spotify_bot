@@ -12,6 +12,10 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Send a Spotify track link to download.")
 
 async def handle_link(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    stdout, stderr = await proc.communicate()
+    print("SPOTDL RC:", proc.returncode)
+    print("SPOTDL STDOUT:", stdout.decode(errors="ignore"))
+    print("SPOTDL STDERR:", stderr.decode(errors="ignore"))
     url = update.message.text.strip()
     if "open.spotify.com/" not in url:
         return
